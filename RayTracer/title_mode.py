@@ -95,6 +95,11 @@ def draw():
     font(18).draw(94, 392, '빛이 꺼지기 전에 목표에 도달시켜라', (202, 220, 252))
     blink_text('아무 키나 눌러 스테이지 선택', 70, AMBER)          # 화면 가운데 아래에서 반짝반짝
     best = records.load().get('best_total')
-    font(14).draw(94, 280, 'T: 시도 기록 보기' + ('   (최고 기록 %d회)' % best if best else ''), (202, 220, 252))
-    font(14).draw(94, 310, 'S: 설정 (속도 · 음량)   Q: 게임 종료', (202, 220, 252))
+    keys = [('S', '설정 (속도 · 음량 · 기록 초기화)'),
+            ('T', '시도 기록 보기' + ('   (최고 기록 %d회)' % best if best else '')),
+            ('Q', '게임 종료')]
+    for i, (key, text) in enumerate(keys):              # 키 안내: 세로 한 줄로, 키 / 설명 칸을 맞춘다
+        y = 320 - i * 30
+        font(18).draw(94, y, key, AMBER)
+        font(14).draw(124, y, text, (202, 220, 252))
     update_canvas()
