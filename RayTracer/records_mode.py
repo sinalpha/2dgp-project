@@ -30,6 +30,8 @@ def handle_events():
     for e in get_events():
         if e.type == SDL_QUIT:
             game_framework.quit()
+        elif e.type == SDL_KEYDOWN and e.key == SDLK_q:
+            game_framework.quit()
         elif e.type == SDL_KEYDOWN or e.type == SDL_MOUSEBUTTONDOWN:
             import title_mode
             game_framework.change_mode(title_mode)
@@ -49,18 +51,16 @@ def draw():
     if not last:
         font(18).draw(100, 440, '아직 기록이 없습니다. 모든 스테이지를 클리어해 보세요.', (202, 220, 252))
     else:
-        font(14).draw(440, 505, '지난 플레이', (138, 147, 168))
-        font(14).draw(560, 505, '최고 기록', (138, 147, 168))
-        y = 475
-        step = min(40, 340 // len(rl.STAGES))     # 스테이지가 많아도 화면에 들어오게
-        for i, s in enumerate(rl.STAGES):
-            font(18).draw(100, y, s['name'], (202, 220, 252))
-            font(18).draw(440, y, '%d회' % last[i] if i < len(last) else '-', (255, 255, 255))
-            font(18).draw(560, y, '%d회' % best[i] if best and i < len(best) else '-', AMBER)
-            y -= step
-        thick_line(90, y + 15, 680, y + 15, 1, (138, 147, 168), 120)
-        font(24).draw(100, y - 25, '총 시도', (255, 255, 255))
-        font(24).draw(440, y - 25, '%d회' % sum(last), (255, 255, 255))
-        font(24).draw(560, y - 25, '%d회' % data.get('best_total', sum(last)), AMBER)
+        font(14).draw(100, 512, '스테이지  지난 플레이 / 최고 기록', (138, 147, 168))
+        for i in range(len(rl.STAGES)):            # 10줄씩 5열
+            x, y = 100 + (i // 10) * 170, 480 - (i % 10) * 32
+            font(14).draw(x, y, '%2d' % (i + 1), (138, 147, 168))
+            font(18).draw(x + 34, y, '%s' % (last[i] if i < len(last) else '-'), (255, 255, 255))
+            font(18).draw(x + 84, y, '%s' % (best[i] if best and i < len(best) else '-'), AMBER)
+        y = 480 - 10 * 32
+        thick_line(90, y + 12, 900, y + 12, 1, (138, 147, 168), 120)
+        font(24).draw(100, y - 22, '총 시도', (255, 255, 255))
+        font(24).draw(300, y - 22, '%d회' % sum(last), (255, 255, 255))
+        font(24).draw(460, y - 22, '최고 %d회' % data.get('best_total', sum(last)), AMBER)
     font(14).draw(100, 50, '아무 키나 눌러 타이틀로', (138, 147, 168))
     update_canvas()

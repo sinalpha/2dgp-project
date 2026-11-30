@@ -2,4 +2,9 @@
 /Slides/
 
 __pycache__/
-/demo/records.json
+/RayTracer/records.json
+/RayTracer/settings.json
+
+# exe 빌드 결과
+/dist/
+/build/

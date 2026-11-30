@@ -1,8 +1,8 @@
 """게임 월드: 레이어별 게임 객체 관리 (LEC14)"""
 
-BACK, STAGE, PIECES, BEAM = 0, 1, 2, 3   # 그리는 순서 (뒤 -> 앞)
+BACK, STAGE, PIECES, BEAM, EFFECT = 0, 1, 2, 3, 4   # 그리는 순서 (뒤 -> 앞)
 
-world = [[], [], [], []]
+world = [[], [], [], [], []]
 
 
 def add_object(o, depth=0):

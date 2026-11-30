@@ -1,8 +1,12 @@
 import math
 import game_framework
+import effects
+import board
+import hud
+import settings
 import sound
 from pico2d import *
-from gfx import AMBER, BLOCK_COLOR, thick_line, font
+from gfx import BEAM_COLORS, BLOCK_COLOR, thick_line, font
 
 BEAM_SPEED_PPS = 800.0   # 빛이 나아가는 속도 (pixel / sec)
 STEP_LEN = 40            # 그라데이션 토막 길이 (pixel)
@@ -34,7 +38,7 @@ class Beam:
         if self.done:
             return self.result['best'] if self.result['success'] else 0
         cur = 0
-        for x1, y1, x2, y2, e, d0, e_end in self.result['paths']:
+        for x1, y1, x2, y2, e, d0, e_end, _ in self.result['paths']:
             length = math.hypot(x2 - x1, y2 - y1)
             if d0 <= self.dist <= d0 + length:
                 u = (self.dist - d0) / length if length > 1e-6 else 0.0
@@ -47,11 +51,16 @@ class Beam:
 
     def update(self):
         if not self.done:
-            self.dist += BEAM_SPEED_PPS * game_framework.frame_time
+            self.dist += BEAM_SPEED_PPS * settings.speed() * game_framework.frame_time    # 설정 메뉴의 속도 배율
         # 빛이 재질에 닿은 순간 해당 재질 소리 (같은 프레임의 같은 재질은 한 번만)
         hits, played = self.result['hits'], set()
         while self.hit_idx < len(hits) and hits[self.hit_idx][0] <= self.dist:
-            kind = hits[self.hit_idx][1]
+            _, kind, x, y, dx, dy = hits[self.hit_idx]
+            if kind == 'portal':
+                board.flash_portal(x, y)                # 포털 통과: 양쪽 포털 번쩍
+            else:
+                hud.gauge_hit(kind)                     # 에너지 게이지 강조 + -N 표시
+                effects.fx.hit(x, y, dx, dy, kind)      # 판에 닿은 순간: 박스 파티클 + 화면 흔들림
             if kind not in played:
                 sound.play(kind)
                 played.add(kind)
@@ -62,7 +71,8 @@ class Beam:
 
     def draw(self):
         D = self.dist
-        for x1, y1, x2, y2, e, d0, e_end in self.result['paths']:
+        for x1, y1, x2, y2, e, d0, e_end, si in self.result['paths']:
+            glow, core = BEAM_COLORS[si % len(BEAM_COLORS)]
             length = math.hypot(x2 - x1, y2 - y1)
             if D <= d0 or length < 1e-6:
                 continue
@@ -74,9 +84,9 @@ class Beam:
                 k = alpha_scale(e + (e_end - e) * (u0 + u1) / 2)      # 0..1
                 ax, ay = x1 + (x2 - x1) * u0, y1 + (y2 - y1) * u0
                 bx, by = x1 + (x2 - x1) * u1, y1 + (y2 - y1) * u1
-                thick_line(ax, ay, bx, by, 9, AMBER, int(28 * k))
-                thick_line(ax, ay, bx, by, 5, AMBER, int(70 * k))
-                thick_line(ax, ay, bx, by, 2, (255, 240, 200), int(255 * k))
+                thick_line(ax, ay, bx, by, 9, glow, int(28 * k))
+                thick_line(ax, ay, bx, by, 5, glow, int(70 * k))
+                thick_line(ax, ay, bx, by, 2, core, int(255 * k))
         if self.done:
             for x, y, why in self.result['ends']:
                 if why == 'dead':

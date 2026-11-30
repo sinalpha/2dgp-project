@@ -14,7 +14,8 @@ def blocked(stage, x, y):
 
 def _spots(stage):
     """광원과 모든 목적지의 위치"""
-    return [(sx, sy) for sx, sy, _ in rl.get_sources(stage)] + list(rl.get_targets(stage))
+    return ([(sx, sy) for sx, sy, _ in rl.get_sources(stage)] + list(rl.get_targets(stage))
+            + [c for pair in rl.get_portals(stage) for c in pair])
 
 
 class Background:

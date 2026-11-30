@@ -1,6 +1,8 @@
 """모드 스택 기반 게임 프레임웍 (LEC15) + 프레임 시간 (LEC16)"""
 import time
 
+import bgm
+
 running = True
 stack = []
 frame_time = 0.0
@@ -53,6 +55,7 @@ def run(start_mode):
         stack[-1].handle_events()
         stack[-1].update()
         stack[-1].draw()
+        bgm.update()                     # 배경음악을 모드와 상관없이 이어서 재생
         frame_time = min(time.time() - current_time, MAX_FRAME_TIME)
         current_time = time.time()
 
