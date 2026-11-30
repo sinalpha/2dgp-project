@@ -231,5 +231,5 @@ class Ask:
             draw_rectangle(bx1, by1, bx2, by2, *(col if on else (58, 69, 104)), 255)
             label = ASK_BUTTONS[i]
             font(18).draw((bx1 + bx2 - text_w(font(18), label)) / 2, (by1 + by2) / 2, label, col if on else WHITE)
-        hint = '←/→ 선택 · Enter 확인 · 나중에 I 키로 다시 볼 수 있습니다'
+        hint = '나중에 I 키로 다시 볼 수 있습니다'
         f14.draw((rl.W - text_w(f14, hint)) / 2, y1 + 24, hint, GRAY)
