@@ -4,7 +4,7 @@ from pico2d import *
 import game_framework
 import raylogic as rl
 import records
-from gfx import AMBER, thick_line, font
+from gfx import AMBER, blink_text, thick_line, font
 
 data = {}
 
@@ -62,5 +62,5 @@ def draw():
         font(24).draw(100, y - 22, '총 시도', (255, 255, 255))
         font(24).draw(300, y - 22, '%d회' % sum(last), (255, 255, 255))
         font(24).draw(460, y - 22, '최고 %d회' % data.get('best_total', sum(last)), AMBER)
-    font(14).draw(100, 50, '아무 키나 눌러 타이틀로', (138, 147, 168))
+    blink_text('아무 키나 눌러 타이틀로', 50, AMBER)                 # 화면 가운데 아래에서 반짝반짝
     update_canvas()

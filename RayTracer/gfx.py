@@ -5,6 +5,8 @@ import os
 from pico2d import *
 from sdl2.sdlttf import TTF_SizeUTF8
 
+import raylogic as rl
+
 AMBER = (255, 182, 39)
 CYAN = (77, 208, 225)
 BLOCK_COLOR = (255, 107, 107)
@@ -76,3 +78,14 @@ def wrap(f, text, width):
             cur = trial
     out.append(cur)
     return out
+
+
+BG = (14, 20, 36)       # 화면 배경색
+
+
+def blink_text(text, y, color, size=18, period=1.4):
+    """화면 가로 가운데에 반짝이는 글자 (배경색과 color 사이를 부드럽게 오간다)"""
+    f = font(size)
+    k = 0.2 + 0.8 * (0.5 + 0.5 * math.cos(get_time() * 2 * math.pi / period))
+    col = tuple(int(b + (c - b) * k) for b, c in zip(BG, color))
+    f.draw((rl.W - text_w(f, text)) / 2, y, text, col)

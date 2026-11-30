@@ -4,7 +4,7 @@ from pico2d import *
 import game_framework
 import raylogic as rl
 import records
-from gfx import AMBER, CYAN, thick_line, font
+from gfx import AMBER, CYAN, blink_text, thick_line, font
 
 PATH = [(0, 330), (560, 330), (560, 518)]     # 빛이 지나가는 길 (마지막은 목표 원의 가장자리)
 SPEED = 700.0          # 빛이 나아가는 속도 (pixel / sec)
@@ -93,7 +93,7 @@ def draw():
     draw_beam()
     font(60).draw(90, 440, 'RAY TRACER', (255, 255, 255))
     font(18).draw(94, 392, '빛이 꺼지기 전에 목표에 도달시켜라', (202, 220, 252))
-    font(14).draw(94, 250, '아무 키나 눌러 스테이지 선택', AMBER)
+    blink_text('아무 키나 눌러 스테이지 선택', 70, AMBER)          # 화면 가운데 아래에서 반짝반짝
     best = records.load().get('best_total')
     font(14).draw(94, 280, 'T: 시도 기록 보기' + ('   (최고 기록 %d회)' % best if best else ''), (202, 220, 252))
     font(14).draw(94, 220, '배치 → 발사 → 실패하면 고쳐서 다시', (138, 147, 168))
