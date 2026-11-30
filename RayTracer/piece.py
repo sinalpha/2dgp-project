@@ -6,9 +6,10 @@ from gfx import KIND_COLOR, thick_line, font
 class Piece:
     """플레이어가 배치하는 오브젝트 (금속 판 / 유리 프리즘 / 매트 블록)"""
 
-    def __init__(self, kind, x, y, angle, ghost=False):
+    def __init__(self, kind, x, y, angle, ghost=False, label=True):
         self.kind, self.x, self.y, self.angle = kind, x, y, angle
         self.ghost = ghost    # True 면 배치 미리보기(반투명)
+        self.label = label    # False 면 에너지 비용(-5 등) 글자를 그리지 않는다 (타이틀 장식용)
 
     def as_tuple(self):
         return (self.kind, self.x, self.y, self.angle)
@@ -33,4 +34,5 @@ class Piece:
             for t in (0.25, 0.5, 0.75):
                 px, py = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
                 draw_circle(px, py, 2, 14, 20, 36, alpha, True)
-        font(14).draw(self.x + 8, self.y + 18, '-%d' % rl.MATERIALS[self.kind]['cost'], (200, 208, 224))
+        if self.label:
+            font(14).draw(self.x + 8, self.y + 18, '-%d' % rl.MATERIALS[self.kind]['cost'], (200, 208, 224))
