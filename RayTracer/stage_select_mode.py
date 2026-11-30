@@ -71,6 +71,14 @@ def resume():
     pass
 
 
+def play_celebration():
+    """PgUp: 모두 클리어 축하 연출을 지금 바로 보여 준다 (클리어 여부 · 기록과 상관없음, 진행 중이면 처음부터)"""
+    global show
+    if show:
+        show.stop()
+    show = celebration.Celebration(COLS)
+
+
 def handle_events():
     global cursor
     n = len(rl.STAGES)
@@ -102,6 +110,8 @@ def handle_events():
                 cursor += COLS
             elif k in (SDLK_RETURN, SDLK_SPACE):
                 start(cursor)
+            elif k == SDLK_PAGEUP:
+                play_celebration()
 
 
 def update():
