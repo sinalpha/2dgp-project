@@ -2,7 +2,7 @@ import math
 
 import raylogic as rl
 from pico2d import *
-from gfx import AMBER, BEAM_COLORS, CYAN, PORTAL_COLORS, font, thick_line
+from gfx import AMBER, BEAM_COLORS, CYAN, PORTAL_COLORS, thick_line
 from piece import Piece
 
 
@@ -28,12 +28,11 @@ class Board:
         global _pairs
         _pairs = rl.get_portals(st)
         now = get_time()
-        for i, pair in enumerate(_pairs):                  # 순간이동 포털 (같은 색 · 같은 글자끼리 짝)
+        for i, pair in enumerate(_pairs):                  # 순간이동 포털 (같은 색끼리 짝)
             col = PORTAL_COLORS[i % len(PORTAL_COLORS)]
             flash_age = now - _flash[i] if i in _flash else None
             for e, (px, py) in enumerate(pair):
                 draw_portal(px, py, col, now, 1 if e == 0 else -1, flash_age)
-                font(14).draw(px - 4, py, 'AB'[i % 2], col)
 
         for i, (sx, sy, sa) in enumerate(rl.get_sources(st)):     # 광원은 자기 빛 색으로
             col = BEAM_COLORS[i % len(BEAM_COLORS)][0]

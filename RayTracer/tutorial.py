@@ -24,7 +24,7 @@ TEXT = {
                                  '여러 장을 지나면 꺾임이 쌓입니다']),
     'matte': ('새 블록: 매트 블록', ['빛이 3갈래로 흩어집니다', '에너지 -20 뒤 세 갈래가 나눠 가집니다',
                                 '갈라진 빛은 약하니 판을 아껴 쓰세요']),
-    'portal': ('새 장치: 순간이동 포털', ['같은 글자의 포털끼리 이어져 있습니다', '들어간 빛은 짝 포털에서 같은 방향으로 나옵니다',
+    'portal': ('새 장치: 순간이동 포털', ['같은 색의 포털끼리 이어져 있습니다', '들어간 빛은 짝 포털에서 같은 방향으로 나옵니다',
                                      '포털은 고정이고 에너지는 줄지 않습니다']),
     'multi': ('목적지가 여러 개', ['모든 목적지에 빛이 닿아야 클리어입니다', '빛을 갈라서 여러 곳에 보내 보세요',
                               '닿은 목적지는 호박색으로 바뀝니다']),
@@ -149,7 +149,6 @@ class Tutorial:
             age = (dist - passed[-1]) / DEMO_SPEED if passed else None
             for e, (px, py) in enumerate(pair):
                 board.draw_portal(px, py, col, now, 1 if e == 0 else -1, age)
-                font(14).draw(px - 4, py, 'A', col)
         for p in self.pieces:
             Piece(*p).draw()
         self._draw_light(dist)
