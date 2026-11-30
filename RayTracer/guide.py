@@ -1,13 +1,10 @@
 """키 조작 튜토리얼: 1번 스테이지를 처음 시작할 때, 화면 오른쪽 창에서 조작을 한 단계씩 안내한다.
 게임은 멈추지 않고, 안내한 조작을 실제로 해 보면 다음 단계로 넘어간다.
 play_mode 가 조작이 일어날 때마다 on(이름) 을 불러 알려 준다."""
-import ctypes
-
 from pico2d import *
-from sdl2.sdlttf import TTF_SizeUTF8
 
 import raylogic as rl
-from gfx import AMBER, BLOCK_COLOR as BLOCK, CYAN, font
+from gfx import AMBER, BLOCK_COLOR as BLOCK, CYAN, font, line_h, text_w, wrap
 
 # 안내 창: 오른쪽 위(상단 표시줄 바로 아래)에 붙이고, 크기는 글자 폭 · 줄 수에 맞춰 늘어난다
 PX2, PY2 = rl.W - 24, rl.H - 80
@@ -186,33 +183,3 @@ class Guide:
         if cond == 'success' and beam and beam.done and not beam.success:
             return '아쉬워요! 고쳐서 다시 Space (막히면 H)', BLOCK
         return None
-
-
-# ---------------------------------------------------------------- 글자 크기 재기
-def text_w(f, text):
-    """글꼴 f 로 그렸을 때 text 의 폭 (pixel)"""
-    if not text:
-        return 0
-    w, h = ctypes.c_int(), ctypes.c_int()
-    TTF_SizeUTF8(f.font, text.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
-    return w.value
-
-
-def line_h(f):
-    w, h = ctypes.c_int(), ctypes.c_int()
-    TTF_SizeUTF8(f.font, '가Ag'.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
-    return h.value
-
-
-def wrap(f, text, width):
-    """폭 width 를 넘는 줄은 띄어쓰기 단위로 나눈다"""
-    out, cur = [], ''
-    for word in text.split(' '):
-        trial = word if not cur else cur + ' ' + word
-        if cur and text_w(f, trial) > width:
-            out.append(cur)
-            cur = word
-        else:
-            cur = trial
-    out.append(cur)
-    return out

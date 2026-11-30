@@ -1,7 +1,9 @@
 """공용 그리기 도구: 색상, 굵은 선, 한글 폰트"""
+import ctypes
 import math
 import os
 from pico2d import *
+from sdl2.sdlttf import TTF_SizeUTF8
 
 AMBER = (255, 182, 39)
 CYAN = (77, 208, 225)
@@ -44,3 +46,33 @@ def font(size):
     if size not in _fonts:
         _fonts[size] = load_font(_font_path(size >= 30), snapped)
     return _fonts[size]
+
+
+# ---------------------------------------------------------------- 글자 크기 재기
+def text_w(f, text):
+    """글꼴 f 로 그렸을 때 text 의 폭 (pixel)"""
+    if not text:
+        return 0
+    w, h = ctypes.c_int(), ctypes.c_int()
+    TTF_SizeUTF8(f.font, text.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
+    return w.value
+
+
+def line_h(f):
+    w, h = ctypes.c_int(), ctypes.c_int()
+    TTF_SizeUTF8(f.font, '가Ag'.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
+    return h.value
+
+
+def wrap(f, text, width):
+    """폭 width 를 넘는 줄은 띄어쓰기 단위로 나눈다"""
+    out, cur = [], ''
+    for word in text.split(' '):
+        trial = word if not cur else cur + ' ' + word
+        if cur and text_w(f, trial) > width:
+            out.append(cur)
+            cur = word
+        else:
+            cur = trial
+    out.append(cur)
+    return out

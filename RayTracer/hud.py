@@ -5,7 +5,7 @@ import random
 import game_framework
 import raylogic as rl
 from pico2d import *
-from gfx import AMBER, BLOCK_COLOR, CYAN, KIND_COLOR, font
+from gfx import AMBER, BLOCK_COLOR, CYAN, KIND_COLOR, font, line_h, text_w
 
 KIND_KEYS = [(SDLK_1, 'metal'), (SDLK_2, 'glass'), (SDLK_3, 'matte')]
 SKIP_BTN = (rl.W - 134, 50, rl.W - 24, 82)    # x1, y1, x2, y2 (스테이지 스킵 버튼)
@@ -181,18 +181,28 @@ HELP = [
 
 
 def draw_help():
-    """? 키로 여닫는 조작 안내 창"""
+    """? 키로 여닫는 조작 안내 창. 줄 수 · 글자 폭을 재서 창 크기를 맞춘다 (화면 밖으로는 안 나감)"""
     W, H = rl.W, rl.H
-    x1, y1, x2, y2 = W // 2 - 300, H // 2 - 245, W // 2 + 300, H // 2 + 235
+    f18, f14, f30 = font(18), font(14), font(30)
+    pad, gap = 28, 24                                         # 안쪽 여백, 키 칸과 설명 칸 사이
+    key_w = max(text_w(f18, k) for k, _ in HELP)
+    text_wd = max(text_w(f14, t) for _, t in HELP)
+    w = min(W - 40, max(600, pad * 2 + key_w + gap + text_wd))
+    top, bottom = 70, 50                                       # 제목 영역, 아래 '닫기' 영역
+    row = min(29, (H - 40 - top - bottom) // len(HELP))       # 줄이 많으면 줄 간격을 줄인다
+    row = max(row, line_h(f18))
+    h = min(H - 20, top + row * len(HELP) + bottom)
+    x1, y1 = (W - w) // 2, (H - h) // 2
+    x2, y2 = x1 + w, y1 + h
     draw_rectangle(x1, y1, x2, y2, 14, 20, 36, 250, True)
     draw_rectangle(x1, y1, x2, y2, *AMBER, 255)
-    font(30).draw(x1 + 28, y2 - 40, '조작 안내', AMBER)
-    y = y2 - 90
+    f30.draw(x1 + pad, y2 - 36, '조작 안내', AMBER)
+    y = y2 - top - row // 2
     for key, text in HELP:
-        font(18).draw(x1 + 28, y, key, (255, 255, 255))
-        font(14).draw(x1 + 190, y, text, (202, 220, 252))
-        y -= 29
-    font(14).draw(x1 + 28, y1 + 22, '? 키 또는 ESC 로 닫기', (138, 147, 168))
+        f18.draw(x1 + pad, y, key, (255, 255, 255))
+        f14.draw(x1 + pad + key_w + gap, y, text, (202, 220, 252))
+        y -= row
+    f14.draw(x1 + pad, y1 + 22, '? 키 또는 ESC 로 닫기', (138, 147, 168))
 
 
 CHARGE_WIDTH = 40       # 발사 준비 테두리가 안쪽으로 들어오는 깊이 (pixel)
