@@ -6,7 +6,7 @@ import beam
 import game_framework
 import raylogic as rl
 import records
-from gfx import AMBER, BEAM_COLORS, CYAN, blink_text, thick_line, font
+from gfx import AMBER, BEAM_COLORS, CYAN, blink_text, text_w, thick_line, font
 from piece import Piece
 
 PATH = [(0, 330), (560, 330), (560, 518)]     # 빛이 지나가는 길 (마지막은 목표 원의 가장자리)
@@ -23,6 +23,13 @@ PLAY_SPIN = (810, 352)                          # 도는 금속 판 위치
 # 도는 판을 둘러싼 고리 위에 프리즘 · 매트 블록 (판에 비친 빛이 한 바퀴 훑으며 차례로 닿는다. 광원 쪽은 비워 둔다)
 PLAY_FIXED = [('glass', 853, 469, 160), ('matte', 730, 448, 40), ('glass', 687, 330, 100),
               ('matte', 767, 235, 160), ('glass', 872, 244, 30)]
+
+TITLE = 'RAY TRACER'
+TITLE_POS = (90, 440)
+# 제목 글자 색: 왼쪽에서 오른쪽으로 흘러가는 그라데이션 (흰빛 -> 호박색 -> 분홍 -> 호박색 -> 흰빛 반복)
+TITLE_COLORS = [(255, 240, 200), (255, 182, 39), (255, 84, 196), (255, 182, 39)]
+TITLE_FLOW = 0.35        # 그라데이션이 오른쪽으로 흘러가는 속도 (제목 폭 / sec)
+TITLE_SPAN = 1.6         # 제목 폭 안에 들어가는 색 한 바퀴의 비율 (클수록 색이 촘촘)
 
 t = 0.0
 spin_t = 0.0           # 빛 놀이터 시간 (타이틀 빛줄기와 달리 계속 흐른다)
@@ -109,7 +116,7 @@ def draw():
     draw_rectangle(0, 0, rl.W - 1, rl.H - 1, 14, 20, 36, 255, True)
     draw_beam()
     draw_playground()
-    font(60).draw(90, 440, 'RAY TRACER', (255, 255, 255))
+    draw_title()
     font(18).draw(94, 392, '빛이 꺼지기 전에 목표에 도달시켜라', (202, 220, 252))
     blink_text('아무 키나 눌러 스테이지 선택', 70, AMBER)          # 화면 가운데 아래에서 반짝반짝
     best = records.load().get('best_total')
@@ -145,3 +152,27 @@ def draw_playground():
             draw_circle(int(ex), int(ey), 4, *core, 200, True)
     draw_circle(sx, sy, 12, *glow, 255, True)        # 광원
     draw_circle(sx, sy, 18, *glow, 120)
+
+
+def title_color(u):
+    """u (0~1 반복) 위치의 그라데이션 색"""
+    n = len(TITLE_COLORS)
+    u = (u % 1.0) * n
+    i = int(u)
+    k = u - i
+    k = k * k * (3 - 2 * k)                              # 색 사이를 부드럽게
+    a, b = TITLE_COLORS[i % n], TITLE_COLORS[(i + 1) % n]
+    return tuple(int(a[j] + (b[j] - a[j]) * k) for j in range(3))
+
+
+def draw_title():
+    """RAY TRACER: 글자마다 위치에 따라 색을 정하고, 시간이 지나면 색이 왼쪽에서 오른쪽으로 흘러간다"""
+    f = font(60)
+    x0, y = TITLE_POS
+    width = text_w(f, TITLE)
+    for i, ch in enumerate(TITLE):
+        if ch == ' ':
+            continue
+        x = x0 + text_w(f, TITLE[:i])
+        center = (x - x0 + text_w(f, ch) / 2) / width     # 글자 가운데의 위치 (0~1)
+        f.draw(x, y, ch, title_color(center / TITLE_SPAN - spin_t * TITLE_FLOW))
