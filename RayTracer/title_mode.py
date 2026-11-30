@@ -59,6 +59,9 @@ def handle_events():
         elif e.type == SDL_KEYDOWN and e.key == SDLK_t:
             import records_mode
             game_framework.change_mode(records_mode)
+        elif e.type == SDL_KEYDOWN and e.key == SDLK_c:
+            import custom_mode
+            game_framework.change_mode(custom_mode)
         elif e.type in (SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN):
             import stage_select_mode
             game_framework.change_mode(stage_select_mode)
@@ -112,6 +115,7 @@ def draw():
     best = records.load().get('best_total')
     keys = [('S', '설정 (속도 · 음량 · 기록 초기화)'),
             ('T', '시도 기록 보기' + ('   (최고 기록 %d회)' % best if best else '')),
+            ('C', '커스텀 스테이지 (만들기 · 내보내기 · 불러오기)'),
             ('Q', '게임 종료')]
     for i, (key, text) in enumerate(keys):              # 키 안내: 세로 한 줄로, 키 / 설명 칸을 맞춘다 (빛 경로 y=330 보다 아래)
         y = PATH[0][1] - 50 - i * 30

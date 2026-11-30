@@ -34,6 +34,8 @@ key_guide = None        # 1번 스테이지 키 조작 튜토리얼 (guide.Guide
 asking = None           # 튜토리얼을 할지 묻는 창 (guide.Ask). 떠 있는 동안 게임은 멈춘다
 answer = None           # H 키 정답 보기 진행 상태 {'step': 놓은 개수, 't': 마지막 시각} (없으면 None)
 start_idx = 0          # 스테이지 선택 화면에서 고른 시작 스테이지
+custom = None          # 커스텀 스테이지를 플레이 중이면 그 스테이지 dict (custom_stages.to_stage)
+custom_path = None     # 그 스테이지 파일
 sel = 'metal'
 angle = 45
 mouse = (rl.W // 2, H // 2)
@@ -51,7 +53,22 @@ _smoke = {'step': 0, 't': 0.0}
 
 # ---------------------------------------------------------------- 상태 도우미
 def stage():
-    return rl.STAGES[stage_idx]
+    return custom if custom else rl.STAGES[stage_idx]
+
+
+def solution():
+    """지금 스테이지의 해답 판 (H 정답 보기 · 자동 검증)"""
+    return custom['solution'] if custom else SMOKE_SOLUTIONS[stage_idx]
+
+
+def to_select():
+    """스테이지 선택 화면으로 (커스텀이면 커스텀 목록으로)"""
+    if custom:
+        import custom_mode
+        game_framework.change_mode(custom_mode)
+    else:
+        import stage_select_mode
+        game_framework.change_mode(stage_select_mode)
 
 
 def pieces():
@@ -122,6 +139,9 @@ def launch():
 
 
 def next_stage():
+    if custom:                       # 커스텀 스테이지는 한 판뿐: 목록으로 돌아간다
+        to_select()
+        return
     import stage_select_mode
     if stage_select_mode.celebrate_next:
         # 1~40 을 처음 모두 깼다: 바로 스테이지 선택 화면으로 가서 축하 연출 (한 번만)
@@ -205,17 +225,15 @@ def handle_events():
                 if show_help:
                     show_help = False
                 else:
-                    import stage_select_mode
-                    game_framework.change_mode(stage_select_mode)
+                    to_select()
             elif k == SDLK_m:
-                import stage_select_mode
-                game_framework.change_mode(stage_select_mode)
+                to_select()
             elif k == SDLK_p:
                 import pause_mode
                 game_framework.push_mode(pause_mode)
             elif k == SDLK_h:
                 show_answer()
-            elif k == SDLK_i:
+            elif k == SDLK_i and not custom:
                 open_tutorial(tutorial.used_in(stage_idx))       # 지금 스테이지 기능 튜토리얼 다시 보기
                 open_guide()                                     # (1번 스테이지면 키 조작 튜토리얼도 처음부터)
             elif k == SDLK_TAB and key_guide:
@@ -301,7 +319,7 @@ def update():
     # 직접 클리어하면 기록 (정답 보기 / 자동 검증 / 시연은 제외)
     if beam and beam.success and not getattr(beam, 'recorded', False):
         beam.recorded = True
-        if not (answer_used or SMOKE_DIR or SHOW_STAGE):
+        if not (answer_used or SMOKE_DIR or SHOW_STAGE or custom):
             records.mark_cleared(stage_idx)
             if len(records.cleared()) >= len(rl.STAGES) and not records.celebrated():
                 import stage_select_mode
@@ -359,7 +377,7 @@ def draw_ghost():
 def open_tutorial(kinds, only_new=False):
     """kinds 기능의 튜토리얼을 연다. only_new 면 아직 안 본 것만 (자동 검증 / 시연 중에는 열지 않음)"""
     global tut
-    if SMOKE_DIR or SHOW_STAGE:
+    if SMOKE_DIR or SHOW_STAGE or custom:
         return
     if only_new:
         tut = None                                    # 새 스테이지: 이전 튜토리얼은 닫는다
@@ -395,7 +413,7 @@ def open_guide(only_new=False):
     if key_guide and key_guide.completed:      # 완료 창이 떠 있는 동안 N 으로 넘어갔다
         records.mark_tutorials(['controls'])
     key_guide = None
-    if stage_idx != 0 or SMOKE_DIR or SHOW_STAGE:
+    if stage_idx != 0 or SMOKE_DIR or SHOW_STAGE or custom:
         return
     if only_new and 'controls' in records.tutorials_seen():
         return
@@ -484,7 +502,7 @@ def show_answer():
 
 def answer_step():
     global answer, sel, angle
-    sol = SMOKE_SOLUTIONS[stage_idx]
+    sol = solution()
     now = get_time()
     if answer['step'] < len(sol):
         if now - answer['t'] > 0.5:

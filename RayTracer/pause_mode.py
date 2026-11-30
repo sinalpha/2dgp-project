@@ -33,8 +33,7 @@ def handle_events():
             game_framework.quit()
         elif e.type == SDL_KEYDOWN and e.key == SDLK_ESCAPE:
             game_framework.pop_mode()                  # 일시정지를 닫고
-            import stage_select_mode
-            game_framework.change_mode(stage_select_mode)   # 플레이 모드를 끝내며 스테이지 선택으로
+            play_mode.to_select()                      # 플레이 모드를 끝내며 스테이지 선택으로 (커스텀이면 커스텀 목록)
         elif e.type == SDL_KEYDOWN and e.key == SDLK_s:
             import settings_mode
             game_framework.push_mode(settings_mode)

@@ -40,6 +40,7 @@ def cell_at(x, y):
 
 def start(idx):
     import play_mode
+    play_mode.custom = None
     play_mode.start_idx = idx
     game_framework.change_mode(play_mode)
 

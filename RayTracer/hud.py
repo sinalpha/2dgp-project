@@ -114,9 +114,10 @@ def draw(g):
     beam = g.beam
 
     f18.draw(24, H - 28, st['name'], (255, 255, 255))
-    n = len(rl.STAGES)                       # 진행 막대 (스테이지가 많아 점 대신 막대)
-    draw_rectangle(24, H - 67, 304, H - 64, 58, 69, 104, 255, True)
-    draw_rectangle(24, H - 67, 24 + int(280 * (g.stage_idx + 1) / n), H - 64, *AMBER, 255, True)
+    if not g.custom:                         # 진행 막대 (스테이지가 많아 점 대신 막대. 커스텀은 한 판이라 없음)
+        n = len(rl.STAGES)
+        draw_rectangle(24, H - 67, 304, H - 64, 58, 69, 104, 255, True)
+        draw_rectangle(24, H - 67, 24 + int(280 * (g.stage_idx + 1) / n), H - 64, *AMBER, 255, True)
     f14.draw(24, H - 52, st['hint'], (138, 147, 168))
 
     x = 340
@@ -141,14 +142,14 @@ def draw(g):
     hot = on_skip_button(*g.mouse)
     draw_rectangle(x1, y1, x2, y2, 255, 255, 255, 60 if hot else 25, True)
     draw_rectangle(x1, y1, x2, y2, *AMBER, 255)
-    label = '다음 스테이지 [K]'
+    label = '목록으로 [K]' if g.custom else '다음 스테이지 [K]'
     f14.draw((x1 + x2 - text_w(f14, label)) / 2, y1 + 16, label, AMBER)
 
     if beam and beam.done:
         if beam.result['success']:
             last = g.stage_idx + 1 >= len(rl.STAGES)
             banner('성공!  남은 에너지 %d' % beam.result['best'],
-                   '시도 %d회  ·  N: %s' % (g.attempts, '결과 보기' if last else '다음 스테이지'), AMBER)
+                   '시도 %d회  ·  N: %s' % (g.attempts, '목록으로' if g.custom else '결과 보기' if last else '다음 스테이지'), AMBER)
         else:
             dead = any(w == 'dead' for _, _, w in beam.result['ends'])
             n, m = len(beam.result['reached']), len(rl.get_targets(st))
