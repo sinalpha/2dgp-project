@@ -1,11 +1,20 @@
 """키 조작 튜토리얼: 1번 스테이지를 처음 시작할 때, 화면 오른쪽 창에서 조작을 한 단계씩 안내한다.
 게임은 멈추지 않고, 안내한 조작을 실제로 해 보면 다음 단계로 넘어간다.
 play_mode 가 조작이 일어날 때마다 on(이름) 을 불러 알려 준다."""
-from pico2d import *
+import ctypes
 
+from pico2d import *
+from sdl2.sdlttf import TTF_SizeUTF8
+
+import raylogic as rl
 from gfx import AMBER, BLOCK_COLOR as BLOCK, CYAN, font
 
-PX1, PY1, PX2, PY2 = 584, 300, 976, 560          # 안내 창 (1번 스테이지 빛길 · 벽을 가리지 않는 오른쪽)
+# 안내 창: 오른쪽 위(상단 표시줄 바로 아래)에 붙이고, 크기는 글자 폭 · 줄 수에 맞춰 늘어난다
+PX2, PY2 = rl.W - 24, rl.H - 80
+MIN_W = 392             # 창의 최소 폭 (1번 스테이지 빛길 · 벽을 가리지 않는 폭)
+MAX_W = rl.W - 48       # 창의 최대 폭 (화면 밖으로 나가지 않게)
+MIN_Y = 100             # 창 아래쪽 한계 (에너지 게이지 위)
+PAD = 18                # 창 안쪽 여백
 DONE_HOLD = 0.7         # 단계를 마친 뒤 체크 표시를 보여 주는 시간 (sec)
 END_HOLD = 3.0          # 마지막 단계를 마친 뒤 창이 머무는 시간 (sec)
 MOVE_NEED = 250         # 마우스를 이만큼(pixel) 움직이면 1단계 완료
@@ -97,61 +106,113 @@ class Guide:
         """has_piece: 판이 놓여 있는가, beam: 지금 빛 (발사 전이면 None)"""
         if self.finished:
             return
-        draw_rectangle(PX1, PY1, PX2, PY2, 14, 20, 36, 235, True)
-        draw_rectangle(PX1, PY1, PX2, PY2, *AMBER, 255)
-        font(14).draw(PX1 + 18, PY2 - 22, '키 조작 튜토리얼', AMBER)
-        font(14).draw(PX2 - 52, PY2 - 22, '%d / %d' % (self.step + 1, len(STEPS)), GRAY)
-        # 진행 점
-        for i in range(len(STEPS)):
-            cx = PX1 + 24 + i * 20
-            if i < self.step or (i == self.step and self.done_t is not None):
-                draw_circle(cx, PY2 - 44, 5, *GREEN, 255, True)
-            elif i == self.step:
-                draw_circle(cx, PY2 - 44, 5, *AMBER, 255, True)
-            else:
-                draw_circle(cx, PY2 - 44, 5, 58, 69, 104, 255, True)
-
         key, title, lines, cond = STEPS[self.step]
         done = self.done_t is not None
-        if done and self.step == len(STEPS) - 1:
-            self._draw_end()
-            return
-        y = PY2 - 84
-        x = PX1 + 18
-        if key:                                    # 키 모양 상자
-            w = 14 + 6 * sum(2 if ord(c) > 127 else 1 for c in key)
-            draw_rectangle(x, y - 14, x + w, y + 14, 42, 51, 80, 255, True)
-            draw_rectangle(x, y - 14, x + w, y + 14, *(GREEN if done else CYAN), 255)
-            font(14).draw(x + 7, y, key, WHITE)
-            x += w + 14
-        font(30).draw(x, y, title, GREEN if done else AMBER)
-        y -= 44
-        for line in lines:
-            font(14).draw(PX1 + 18, y, line, WHITE)
-            y -= 24
+        ending = done and self.step == len(STEPS) - 1
+        f14, f30 = font(14), font(30)
+        footer = 'Enter: 이 단계 건너뛰기   Tab: 튜토리얼 끄기'
 
-        # 지금 상태에 맞춘 도움말 / 진행 정도
-        note = None
-        if done:
-            note, col = '잘했어요!', GREEN
-        elif cond == 'move':
-            note, col = '진행 %d%%' % min(99, self.moved * 100 // MOVE_NEED), GRAY
-        elif cond == 'rotate':
-            note, col = '회전 %d / %d' % (self.rotated, ROTATE_NEED), GRAY
-        elif (cond == 'remove' or isinstance(cond, tuple) and not self.first) and not has_piece:
-            note, col = '먼저 판을 하나 놓으세요', BLOCK
-        elif isinstance(cond, tuple) and self.first:
-            note, col = '좋아요, 이제 %s' % ('다른 곳에 놓기' if cond[2] == 'place' else 'Y 키'), CYAN
-        elif cond == 'success' and beam and beam.done and not beam.success:
-            note, col = '아쉬워요! 고쳐서 다시 Space (막히면 H)', BLOCK
+        # 1) 내용을 모으고 폭을 재서 창 크기를 정한다 (글꼴이 달라도 글자가 잘리지 않게)
+        if ending:
+            title_txt, body, note, key = END_TEXT[0], END_TEXT[1:], None, ''
+            title_col = GREEN
+        else:
+            title_txt, body, note = title, lines, self._note(cond, done, has_piece, beam)
+            title_col = GREEN if done else AMBER
+        key_w = text_w(f14, key) + 16 if key else 0
+        tfont = f30
+        need = max([key_w + 14 * bool(key) + text_w(f30, title_txt), text_w(f14, footer),
+                    text_w(f14, '키 조작 튜토리얼') + 80, 24 + 20 * len(STEPS)] +
+                   [text_w(f14, t) for t in body] + ([text_w(f14, note[0])] if note else []))
+        w = max(MIN_W, min(MAX_W, need + PAD * 2))
+        inner = w - PAD * 2
+        if key_w + 14 * bool(key) + text_w(f30, title_txt) > inner:     # 그래도 넓으면 제목 글자를 줄인다
+            tfont = f14
+        body = [part for t in body for part in wrap(f14, t, inner)]
+        h14 = line_h(f14)
+        row = max(24, h14 + 10)
+        title_h = max(line_h(tfont), 28 if key else 0)
+        h = PAD + 22 + 22 + title_h + 18 + row * len(body) + (row if note else 0) + (0 if ending else row) + PAD
+        x1, y2 = PX2 - w, PY2
+        y1 = max(MIN_Y, y2 - h)
+
+        # 2) 그리기 (pico2d 글자는 y 가 줄의 가운데)
+        draw_rectangle(x1, y1, PX2, y2, 14, 20, 36, 235, True)
+        draw_rectangle(x1, y1, PX2, y2, *AMBER, 255)
+        x = x1 + PAD
+        y = y2 - PAD - 4
+        f14.draw(x, y, '키 조작 튜토리얼', AMBER)
+        num = '%d / %d' % (self.step + 1, len(STEPS))
+        f14.draw(PX2 - PAD - text_w(f14, num), y, num, GRAY)
+        y -= 22
+        for i in range(len(STEPS)):                                       # 진행 점
+            cx = x + 6 + i * 20
+            if i < self.step or (i == self.step and done):
+                c = GREEN
+            elif i == self.step:
+                c = AMBER
+            else:
+                c = (58, 69, 104)
+            draw_circle(cx, y, 5, *c, 255, True)
+        y -= 22 + title_h // 2
+        tx = x
+        if key:                                                           # 키 모양 상자
+            draw_rectangle(tx, y - 14, tx + key_w, y + 14, 42, 51, 80, 255, True)
+            draw_rectangle(tx, y - 14, tx + key_w, y + 14, *(GREEN if done else CYAN), 255)
+            f14.draw(tx + 8, y, key, WHITE)
+            tx += key_w + 14
+        tfont.draw(tx, y, title_txt, title_col)
+        y -= title_h // 2 + 18 + row // 2
+        for t in body:
+            f14.draw(x, y, t, WHITE)
+            y -= row
         if note:
-            font(14).draw(PX1 + 18, PY1 + 46, note, col)
-        font(14).draw(PX1 + 18, PY1 + 18, 'Enter: 이 단계 건너뛰기   Tab: 튜토리얼 끄기', GRAY)
+            f14.draw(x, y, note[0], note[1])
+        if not ending:
+            f14.draw(x, y1 + PAD, footer, GRAY)
 
-    def _draw_end(self):
-        font(30).draw(PX1 + 18, PY2 - 90, END_TEXT[0], GREEN)
-        y = PY2 - 140
-        for line in END_TEXT[1:]:
-            font(14).draw(PX1 + 18, y, line, WHITE)
-            y -= 26
+    def _note(self, cond, done, has_piece, beam):
+        """지금 상태에 맞춘 도움말 / 진행 정도: (글자, 색) 또는 None"""
+        if done:
+            return '잘했어요!', GREEN
+        if cond == 'move':
+            return '진행 %d%%' % min(99, self.moved * 100 // MOVE_NEED), GRAY
+        if cond == 'rotate':
+            return '회전 %d / %d' % (self.rotated, ROTATE_NEED), GRAY
+        if (cond == 'remove' or isinstance(cond, tuple) and not self.first) and not has_piece:
+            return '먼저 판을 하나 놓으세요', BLOCK
+        if isinstance(cond, tuple) and self.first:
+            return '좋아요, 이제 %s' % ('다른 곳에 놓기' if cond[2] == 'place' else 'Y 키'), CYAN
+        if cond == 'success' and beam and beam.done and not beam.success:
+            return '아쉬워요! 고쳐서 다시 Space (막히면 H)', BLOCK
+        return None
 
+
+# ---------------------------------------------------------------- 글자 크기 재기
+def text_w(f, text):
+    """글꼴 f 로 그렸을 때 text 의 폭 (pixel)"""
+    if not text:
+        return 0
+    w, h = ctypes.c_int(), ctypes.c_int()
+    TTF_SizeUTF8(f.font, text.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
+    return w.value
+
+
+def line_h(f):
+    w, h = ctypes.c_int(), ctypes.c_int()
+    TTF_SizeUTF8(f.font, '가Ag'.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
+    return h.value
+
+
+def wrap(f, text, width):
+    """폭 width 를 넘는 줄은 띄어쓰기 단위로 나눈다"""
+    out, cur = [], ''
+    for word in text.split(' '):
+        trial = word if not cur else cur + ' ' + word
+        if cur and text_w(f, trial) > width:
+            out.append(cur)
+            cur = word
+        else:
+            cur = trial
+    out.append(cur)
+    return out
