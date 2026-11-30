@@ -8,7 +8,7 @@ from pico2d import *
 from gfx import AMBER, BLOCK_COLOR, CYAN, KIND_COLOR, font, line_h, text_w
 
 KIND_KEYS = [(SDLK_1, 'metal'), (SDLK_2, 'glass'), (SDLK_3, 'matte')]
-SKIP_BTN = (rl.W - 134, 50, rl.W - 24, 82)    # x1, y1, x2, y2 (스테이지 스킵 버튼)
+SKIP_BTN = (rl.W - 184, 50, rl.W - 24, 82)    # x1, y1, x2, y2 (다음 스테이지로 넘어가는 버튼)
 
 
 # ---------------------------------------------------------------- 에너지 게이지 (화면 가운데 아래)
@@ -141,7 +141,8 @@ def draw(g):
     hot = on_skip_button(*g.mouse)
     draw_rectangle(x1, y1, x2, y2, 255, 255, 255, 60 if hot else 25, True)
     draw_rectangle(x1, y1, x2, y2, *AMBER, 255)
-    f14.draw(x1 + 14, y1 + 16, '스킵 [K]', AMBER)
+    label = '다음 스테이지 [K]'
+    f14.draw((x1 + x2 - text_w(f14, label)) / 2, y1 + 16, label, AMBER)
 
     if beam and beam.done:
         if beam.result['success']:
@@ -172,7 +173,7 @@ HELP = [
     ('N / Enter', '성공 후 다음 스테이지'),
     ('H', '정답 보기 (판을 하나씩 놓고 발사)'),
     ('I', '이 스테이지 기능 튜토리얼 다시 보기'),
-    ('K', '스테이지 스킵'),
+    ('K', '다음 스테이지로 넘어가기'),
     ('M', '스테이지 선택 화면'),
     ('P', '일시정지 (일시정지에서 S: 속도 · 음량 설정)'),
     ('ESC', '스테이지 선택 화면으로'),
