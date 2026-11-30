@@ -250,6 +250,7 @@ def handle_events():
                 for key, kind in hud.KIND_KEYS:
                     if k == key and kind in stage()['inventory']:
                         sel = kind
+                        notify('select')
 
 
 # ---------------------------------------------------------------- 모드 인터페이스

@@ -24,7 +24,9 @@ WHITE = (230, 236, 250)
 # (키, 제목, 설명 줄들, 완료 조건)
 # 완료 조건: 조작 이름 하나 / ('then', 앞 조작, 뒤 조작) / 'enter'(Enter 로 넘기기)
 STEPS = [
-    ('마우스', '자리 고르기', ['마우스를 움직여 보세요.', '금속 판이 놓일 자리가 반투명하게', '미리 보입니다.'], 'move'),
+    ('1 / 2 / 3', '판 고르기', ['숫자 키로 놓을 판을 고릅니다.', '1 금속 판 · 2 유리 프리즘 · 3 매트 블록',
+                              '고른 판은 위쪽 표시줄에 밝게 표시됩니다.', '지금은 금속 판뿐이니 1 을 눌러 보세요.'], 'select'),
+    ('마우스','자리 고르기', ['마우스를 움직여 보세요.', '금속 판이 놓일 자리가 반투명하게', '미리 보입니다.'], 'move'),
     ('R / 휠', '회전하기', ['R 키나 마우스 휠로 판을', '15도씩 돌립니다. 두 번 돌려 보세요.'], 'rotate'),
     ('왼쪽 클릭', '판 놓기', ['원하는 자리에서 클릭하면', '금속 판이 놓입니다.', '(10픽셀 격자에 맞춰집니다)'], 'place'),
     ('클릭', '옮기기', ['놓은 판을 클릭하면 다시 집어 듭니다.', '집은 판을 다른 곳에 놓아 보세요.'],
@@ -61,7 +63,7 @@ class Guide:
             self.done_t = 0.0
 
     def on(self, action, amount=1.0):
-        """play_mode 가 알려 주는 조작: move(거리) / rotate / place / pickup / undo / redo / remove / fire / success"""
+        """play_mode 가 알려 주는 조작: select / move(거리) / rotate / place / pickup / undo / redo / remove / fire / success"""
         if self.finished or self.done_t is not None:
             return
         cond = STEPS[self.step][3]
