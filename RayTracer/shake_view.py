@@ -40,7 +40,9 @@ def end():
         return
     r = _renderer()
     SDL_SetRenderTarget(r, None)
-    SDL_SetRenderDrawColor(r, 14, 20, 36, 255)          # 흔들려서 드러난 가장자리는 배경색
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255)             # 화면 비율을 맞추고 남는 띠는 검게 (display.py)
     SDL_RenderClear(r)
+    SDL_SetRenderDrawColor(r, 14, 20, 36, 255)          # 흔들려서 드러난 가장자리는 배경색
+    SDL_RenderFillRect(r, SDL_Rect(0, 0, rl.W, rl.H))
     SDL_RenderCopy(r, _tex, None, SDL_Rect(_offset[0], _offset[1], rl.W, rl.H))
     _offset = None
