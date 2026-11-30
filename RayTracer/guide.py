@@ -183,3 +183,53 @@ class Guide:
         if cond == 'success' and beam and beam.done and not beam.success:
             return '아쉬워요! 고쳐서 다시 Space (막히면 H)', BLOCK
         return None
+
+
+# ---------------------------------------------------------------- 튜토리얼 할지 묻는 창
+ASK_W, ASK_H = 560, 230
+BTN_W, BTN_H = 200, 48
+ASK_BUTTONS = ['튜토리얼 하기', '건너뛰기']
+
+
+class Ask:
+    """1번 스테이지를 처음 시작할 때 튜토리얼을 바로 띄우지 않고, 먼저 할지 버튼으로 묻는다"""
+
+    def __init__(self):
+        self.sel = 0          # 고른 버튼 (0: 튜토리얼 하기, 1: 건너뛰기)
+
+    def _box(self):
+        x1, y1 = (rl.W - ASK_W) // 2, (rl.H - ASK_H) // 2
+        return x1, y1, x1 + ASK_W, y1 + ASK_H
+
+    def buttons(self):
+        """버튼별 (x1, y1, x2, y2)"""
+        x1, y1, x2, y2 = self._box()
+        cx, by = (x1 + x2) // 2, y1 + 50
+        return [(cx - 20 - BTN_W, by, cx - 20, by + BTN_H), (cx + 20, by, cx + 20 + BTN_W, by + BTN_H)]
+
+    def button_at(self, x, y):
+        for i, (bx1, by1, bx2, by2) in enumerate(self.buttons()):
+            if bx1 <= x <= bx2 and by1 <= y <= by2:
+                return i
+        return None
+
+    def draw(self):
+        draw_rectangle(0, 0, rl.W - 1, rl.H - 1, 14, 20, 36, 170, True)          # 게임 화면을 어둡게
+        x1, y1, x2, y2 = self._box()
+        draw_rectangle(x1, y1, x2, y2, 20, 28, 48, 250, True)
+        draw_rectangle(x1, y1, x2, y2, *AMBER, 255)
+        f30, f14 = font(30), font(14)
+        title = '튜토리얼을 진행할까요?'
+        sub = '조작 방법을 한 단계씩 따라 하며 익힙니다'
+        f30.draw((rl.W - text_w(f30, title)) / 2, y2 - 48, title, AMBER)
+        f14.draw((rl.W - text_w(f14, sub)) / 2, y2 - 92, sub, WHITE)
+        for i, (bx1, by1, bx2, by2) in enumerate(self.buttons()):
+            on = i == self.sel
+            col = AMBER if i == 0 else GRAY
+            if on:
+                draw_rectangle(bx1, by1, bx2, by2, *col, 60, True)
+            draw_rectangle(bx1, by1, bx2, by2, *(col if on else (58, 69, 104)), 255)
+            label = ASK_BUTTONS[i]
+            font(18).draw((bx1 + bx2 - text_w(font(18), label)) / 2, (by1 + by2) / 2, label, col if on else WHITE)
+        hint = '←/→ 선택 · Enter 확인 · 나중에 I 키로 다시 볼 수 있습니다'
+        f14.draw((rl.W - text_w(f14, hint)) / 2, y1 + 24, hint, GRAY)

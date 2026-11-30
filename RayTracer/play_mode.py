@@ -31,6 +31,7 @@ show_help = False       # ? 키로 여닫는 조작 안내
 answer_used = False     # 이 스테이지에서 H 정답 보기를 썼는가 (쓰면 클리어 기록에 안 넣는다)
 tut = None              # 열려 있는 튜토리얼 (tutorial.Tutorial). 열려 있는 동안 게임은 멈춘다
 key_guide = None        # 1번 스테이지 키 조작 튜토리얼 (guide.Guide). 게임은 멈추지 않는다
+asking = None           # 튜토리얼을 할지 묻는 창 (guide.Ask). 떠 있는 동안 게임은 멈춘다
 answer = None           # H 키 정답 보기 진행 상태 {'step': 놓은 개수, 't': 마지막 시각} (없으면 None)
 start_idx = 0          # 스테이지 선택 화면에서 고른 시작 스테이지
 sel = 'metal'
@@ -79,8 +80,12 @@ def load_stage(idx):
     effects.fx.reset()
     hud.reset()
     game_world.add_object(effects.fx, game_world.EFFECT)
-    open_tutorial(tutorial.introduced_at(idx), only_new=True)
     open_guide(only_new=True)
+    if key_guide:                       # 1번 스테이지 처음: 튜토리얼을 바로 띄우지 않고 먼저 물어본다
+        ask_tutorial()
+    else:
+        close_ask()
+        open_tutorial(tutorial.introduced_at(idx), only_new=True)
 
 
 def edited():
@@ -165,6 +170,9 @@ def remove_near(x, y):
 
 def handle_events():
     global mouse, angle, sel, show_help
+    if asking:
+        ask_events()
+        return
     if tut:
         tutorial_events()
         return
@@ -270,6 +278,8 @@ def resume():
 
 def update():
     global shoot_ch
+    if asking:
+        return                                       # 튜토리얼을 할지 묻는 동안 게임은 멈춘다
     if tut:
         tut.update(game_framework.frame_time)        # 튜토리얼이 열려 있으면 게임은 멈춘다
         return
@@ -311,6 +321,10 @@ def draw():
     # Space 를 눌러 곧 발사될 때부터 빛이 날아가는 동안: 화면 테두리에 얇은 회색 효과
     global charge_end
     now = get_time()
+    if asking:
+        asking.draw()
+        update_canvas()
+        return
     if key_guide and not tut and not show_help:
         key_guide.draw(bool(pieces()), beam)        # 키 조작 튜토리얼 창 (게임은 계속 진행)
     if tut:
@@ -385,6 +399,62 @@ def open_guide(only_new=False):
     if only_new and 'controls' in records.tutorials_seen():
         return
     key_guide = guide.Guide()
+
+
+def ask_tutorial():
+    """튜토리얼을 할지 묻는 창을 띄운다 (답할 때까지 튜토리얼은 열지 않는다)"""
+    global asking, key_guide, tut
+    key_guide, tut = None, None
+    asking = guide.Ask()
+
+
+def close_ask():
+    global asking
+    asking = None
+
+
+def answer_tutorial(yes):
+    """예: 이 스테이지 기능 설명 + 키 조작 튜토리얼 / 아니오: 둘 다 본 것으로 기록 (I 키로 다시 볼 수 있음)"""
+    global key_guide
+    close_ask()
+    if yes:
+        open_tutorial(tutorial.introduced_at(stage_idx), only_new=True)
+        key_guide = guide.Guide()
+    else:
+        records.mark_tutorials(['controls'] + tutorial.introduced_at(stage_idx))
+
+
+def ask_events():
+    """묻는 창의 입력: ←/→ 로 고르고 Enter / Space, 또는 버튼 클릭. Y / N 바로 답하기, ESC 는 건너뛰기"""
+    global mouse
+    for e in get_events():
+        if e.type == SDL_QUIT:
+            game_framework.quit()
+        elif e.type == SDL_MOUSEMOTION:
+            mouse = (e.x, H - 1 - e.y)
+            b = asking.button_at(*mouse)
+            if b is not None:
+                asking.sel = b
+        elif e.type == SDL_MOUSEBUTTONDOWN and e.button == SDL_BUTTON_LEFT:
+            mouse = (e.x, H - 1 - e.y)
+            b = asking.button_at(*mouse)
+            if b is not None:
+                answer_tutorial(b == 0)
+                return
+        elif e.type == SDL_KEYDOWN:
+            if e.key == SDLK_q:
+                game_framework.quit()
+            elif e.key in (SDLK_LEFT, SDLK_RIGHT, SDLK_a, SDLK_d, SDLK_TAB):
+                asking.sel = 1 - asking.sel
+            elif e.key in (SDLK_RETURN, SDLK_SPACE):
+                answer_tutorial(asking.sel == 0)
+                return
+            elif e.key == SDLK_y:
+                answer_tutorial(True)
+                return
+            elif e.key in (SDLK_n, SDLK_ESCAPE):
+                answer_tutorial(False)
+                return
 
 
 def close_guide():
