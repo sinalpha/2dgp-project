@@ -74,3 +74,8 @@ def mark_tutorials(kinds):
     seen = set(data.get('tutorials', [])) | set(kinds)
     data['tutorials'] = sorted(seen)
     _write(data)
+
+
+def reset():
+    """모든 기록 초기화: 시도 횟수 · 최고 기록 · 클리어한 스테이지 · 축하 연출 · 본 튜토리얼"""
+    _write({})
