@@ -74,12 +74,14 @@ def _rot(d, deg):
 
 def get_targets(stage):
     """목적지 목록. 스테이지는 'target'(1개) 또는 'targets'(여러 개)로 지정한다"""
-    return stage.get('targets') or [stage['target']]
+    return stage['targets'] if 'targets' in stage else [stage['target']]      # 커스텀 편집 중에는 빈 목록일 수 있다
 
 
 def get_sources(stage):
     """광원 목록 [(x, y, angle)]. 'source'+'source_angle'(1개) 또는 'sources'(여러 개)"""
-    return stage.get('sources') or [(stage['source'][0], stage['source'][1], stage['source_angle'])]
+    if 'sources' in stage:                     # 커스텀 편집 중에는 빈 목록일 수 있다
+        return stage['sources']
+    return [(stage['source'][0], stage['source'][1], stage['source_angle'])]
 
 
 def get_portals(stage):
