@@ -96,6 +96,5 @@ def draw():
     blink_text('아무 키나 눌러 스테이지 선택', 70, AMBER)          # 화면 가운데 아래에서 반짝반짝
     best = records.load().get('best_total')
     font(14).draw(94, 280, 'T: 시도 기록 보기' + ('   (최고 기록 %d회)' % best if best else ''), (202, 220, 252))
-    font(14).draw(94, 220, '배치 → 발사 → 실패하면 고쳐서 다시', (138, 147, 168))
     font(14).draw(94, 310, 'S: 설정 (속도 · 음량)   Q: 게임 종료', (202, 220, 252))
     update_canvas()
